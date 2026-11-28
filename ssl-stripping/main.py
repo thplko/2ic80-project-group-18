@@ -37,7 +37,7 @@ def main():
     https_thread.start()
     print("HTTPS server started!")
 
-    print("Press Ctrl+C to stop the servers...")
+    print("Press Ctrl+C to stop the servers")
     try:
         while True:
             pass
