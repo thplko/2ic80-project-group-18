@@ -1,7 +1,11 @@
+import time
 from http.server import HTTPServer, BaseHTTPRequestHandler
 
 class HTTPHandler(BaseHTTPRequestHandler):
     def do_GET(self):
+        # Be a bit eepy to allow us to sniff
+        time.sleep(2)
+
         # Temporary redirect, avoid browsers caching the 301 moved permanently address
         # and ensure the redirect is to this host
         ip = self.connection.getsockname()[0]

@@ -1,6 +1,7 @@
 import argparse
 import os
 import threading
+import time
 
 import http_server
 import https_server
@@ -41,8 +42,7 @@ def main(ip_addr: str):
 
     print("Press Ctrl+C to stop the servers")
     try:
-        while True:
-            pass
+        time.sleep(1)
     except KeyboardInterrupt:
         print("Stopping HTTP server...")
         server_http.shutdown()
