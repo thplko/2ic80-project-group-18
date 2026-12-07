@@ -1,6 +1,24 @@
 # 2ic80-project-group-18
 2IC80 Lab on Offensive Computer Security Project (Group 18)
 
+## Introduction
+
+This repository contains the implementation by Group 18 according to the outlined default project of the course 2IC80 Lab on Offensive Computer Security, where we first position the attacker machine between a victim and the gateway via ARP poisoning, so that afterwards, DNS sppofing and SSL stripping can operate on the intercepted traffic. The project is built on Scapy and targets an isolated virtual lab environment.
+
+## Requirements
+In order to correctly run the project, the following tools are required to be installed:
+- Python 3.10+
+- Scapy
+- A virtual Linux environment (Kali Linux) with root privileges
+- IP forwarding is enabled on the attacker machine
+
+## Implementation
+### Draft ARP-Poisoning
+We have implemented ARP-poisoning for the default project as follows. 
+Firstly, we send a broadcast ARP request and return the MAC address of the `target_ip` via the `get_mac()` function. We then create an ARP request packet via the `create_arp_request()` function. Via the `spoof()` function, we send a forged ARP reply to `target_ip` while claiming that the spoofed IP address `spoofed_ip` is at the attacker's MAC address. 
+
+For debugging purposes, we have constructed helper functions which perform specific operations with ARP packets. For instance, we can inspect ARP packets via the `inspect_arp_packet()` function, send ARP packets via the `transmit_arp_packet()` function, and sniff ARP packets via the `listen_arp_request()` function.
+
 ---
 ### Draft SSL-Stripping
 Our implementation for SSL-stripping for the default project is currently as follows:
