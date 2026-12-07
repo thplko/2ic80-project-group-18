@@ -71,6 +71,11 @@ def main():
 
         # print(redirect.show())
 
+
+        # TODO: Fix keyboard interrupts not stopping the program
+        # TODO: Actual MitM; pass captured traffic to proper receiver
+        # TODO: Have attacker (this) actually act as victim to the server by
+        #  sending the HTTPS traffic and sending/receiving HTTP to/from victim
     except KeyboardInterrupt:
         print("Stopping packet capture...")
 
