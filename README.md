@@ -25,6 +25,15 @@ To run the project, we take the following steps:
 3. Run `sudo python3 main.py <VICTIM-IP> <GATEWAY-IP> -i <ATTACKER-IFACE> --interval TIME`, where VICTIM-IP and GATEWAY-IP can be checked via `ip addr show` on their respective machines, `ATTACKER-IFACE` can be checked by `ip -br link` on the attacker machine, and `TIME` is the frequency in which ARP-poisoned replies are sent. 
 4. Check the interface `eth0` via Wireshark (can be started by running `sudo -E wireshark`), where it should show that the gateway's IP is mapped to the attacker's MAC reather than the real gateway MAC. Similarly, on the gateway machine, the victim's IP should be mapped to the attacker's MAC. Equivalently, run `arp -a` on both the victim machine and the gateway machine again.
 5. On the victim machine, ping the gateway's IP.
+---
+### Draft DNS Poisoning
+We have currently implemented a simplified DNS poisoning method which is far from perfect yet but it works as follows. It is split into 3 machine the victim and DNS server and the attacker
+* The victim runs very simple code and just queries the DNS server for a domain name
+* The DNS server is also relatively simplistic and handles any incoming requests by see if it already has an answer or if it must query further, in the case it has to query further it will ask an actual DNS server for the domain name (this is when the DNS poisoning happens).
+* The Attaker so far is also relatively simple code which doesn't always work but it first sniffs the network for a DNS query made by someone it then formulates a response for this query with the wrong IP and sends that back to who ever made that DNS query (In this case the DNS server).
+
+To run cd into the `dns_server` and run `python main.py`, and then in another terminal cd into `dns` and run `python dns_poison.py` and in the third and final terminal cd into `dns` again and run `python victim.py`.
+
 
 ---
 ### Draft SSL-Stripping
