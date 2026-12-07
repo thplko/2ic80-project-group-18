@@ -19,6 +19,13 @@ Firstly, we send a broadcast ARP request and return the MAC address of the `targ
 
 For debugging purposes, we have constructed helper functions which perform specific operations with ARP packets. For instance, we can inspect ARP packets via the `inspect_arp_packet()` function, send ARP packets via the `transmit_arp_packet()` function, and sniff ARP packets via the `listen_arp_request()` function.
 
+To run the project, we take the following steps:
+1. Ensure that IP forwarding is enabled on your machine by running `sudo sysctl -w net.ipv4.ip_forward = 1`.
+2. Check the ARP table mappings by running `arp -a` on both the victim machine and the gateway machine, so that we can compare the mappings after restoration.
+3. Run `sudo python3 main.py <VICTIM-IP> <GATEWAY-IP> -i <ATTACKER-IFACE> --interval TIME`, where VICTIM-IP and GATEWAY-IP can be checked via `ip addr show` on their respective machines, `ATTACKER-IFACE` can be checked by `ip -br link` on the attacker machine, and `TIME` is the frequency in which ARP-poisoned replies are sent. 
+4. Check the interface `eth0` via Wireshark (can be started by running `sudo -E wireshark`), where it should show that the gateway's IP is mapped to the attacker's MAC reather than the real gateway MAC. Similarly, on the gateway machine, the victim's IP should be mapped to the attacker's MAC. Equivalently, run `arp -a` on both the victim machine and the gateway machine again.
+5. On the victim machine, ping the gateway's IP.
+
 ---
 ### Draft SSL-Stripping
 Our implementation for SSL-stripping for the default project is currently as follows:
