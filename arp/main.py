@@ -8,6 +8,10 @@ def listen_arp_request() -> PacketList:
 def inspect_arp_packet(pkt: Packet):
     pkt[ARP].show()
 
+def create_arp_request(target_ip: str):
+    pkt = ARP(op=1, pdst=target_ip)
+    return pkt
+
 def transmit_arp_packet(pkt: Packet):
     sendp(pkt)
 
