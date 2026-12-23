@@ -41,7 +41,19 @@ Our implementation for SSL-stripping for the default project is currently as fol
 * A simple webserver, running on port 8080 for HTTP and on port 8443 for HTTPS. The HTTP server redirects to the HTTPS server.
 * A packet sniffer, listening for HTTP redirects (status codes 301 and 302).
 
-To run the webserver, cd into `ssl-stripping/server` and run `python main.py IP_ADDR`, where IP_ADDR is your local IP-address, e.g. `192.165.178.55`.
+To run the webserver, cd into `ssl-stripping/server` and run `python main.py`.
 The script requires a self-signed certificate. Instructions will be printed on how to sign one in case it does not exist in the `ssl-stripping/server`. After creating the certificate, run the above command again.
 
-The packet sniffer can be started by running `python main.py` from the `ssl-stripping/strip` directory. It requires the `scapy` package to be installed in environment. Both the servers and packet listener were tested with Python 3.14.4 on Windows 11.
+The packet sniffer can be started by running `python main.py` from the `ssl-stripping/strip` directory. It requires the `scapy` package to be installed in environment. Both the servers and packet listener were tested with Python 3.10 on a Linux docker container.
+
+In some cases on Linux, GRO might cause issues by combining multiple packets into one. This can cause a packet's size to become too large to be sent. GRO can be disabled with `ethtool -K eth0 gro off`.
+
+For testing purposes, it is recommended to manually set the MAC addresses for the victim and server to the attacker on the victim and server devices. 
+On the server, set the ARP table entry of the victim to the attacker's MAC address, e.g. with
+```shell
+ip neigh replace VICTIM_IP lladdr ATTACKER_MAC nud permanent dev eth0
+```
+and similarly set the ARP table entry of the server on the victim:
+```shell
+ip neigh replace SERVER_IP lladdr ATTACKER_MAC nud permanent dev eth0
+```
