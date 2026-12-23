@@ -2,16 +2,21 @@ from dataclasses import dataclass
 from typing import Optional
 
 from scapy.all import sniff
+from scapy.arch import get_if_hwaddr
 from scapy.layers.http import HTTP, RESPONSE_HEADERS, HTTPResponse
 from scapy.layers.inet import IP, TCP
+from scapy.layers.l2 import getmacbyip, Ether
 from scapy.packet import Packet
 from scapy.plist import PacketList
-from scapy.sendrecv import send, AsyncSniffer
+from scapy.sendrecv import send, AsyncSniffer, sendp
 
 import socket
 
 HTTP_PORTS = [80, 8080]
 HTTPS_PORTS = [443, 8443]
+
+iface = "eth0" # TODO: Make this changeable, e.g. from args
+own_mac = get_if_hwaddr(iface)
 
 handling = set()
 
@@ -80,11 +85,46 @@ def start_ssl_stripping(victim: SocketData, server: SocketData, pkt: Packet) -> 
     raise NotImplementedError("TODO")
 
 def handle_ssl_stripping(victim: SocketData, server: SocketData, pkt: Packet) -> None:
+    # Idea: have this run on a separate thread for every victim, socket pair
+    # Potentially interesting: https://scapy.readthedocs.io/en/stable/usage.html#send-and-receive-packets-sr
     raise NotImplementedError("TODO")
+
+def transmit_to_real_destination(pkt: Packet) -> None:
+    """
+    Resolves the proper MAC address for pkt's real destination and sends it
+    :param pkt: The packet to send
+    :return: None
+    """
+    if not pkt.haslayer(IP):
+        return
+
+    dest = pkt[IP].dst
+    dest_mac = getmacbyip(dest)
+
+    if dest_mac is None:
+        print(f"Could not resolve MAC address for {dest}")
+        return
+
+    print(f"MAC for {dest} = {dest_mac}")
+
+    copied_ip_layer = pkt[IP].copy() # Copy everything but link layer
+    del copied_ip_layer[IP].chksum # Delete checksum to have scapy recalculate it
+    del copied_ip_layer[TCP].chksum
+
+    # Construct new packet to transmit to proper destination
+    to_send = Ether(src=own_mac, dst=dest_mac) / copied_ip_layer
+    # print("================ after ================")
+    # to_send.show()
+    print(f"sending on {dest_mac}")
+    sendp(to_send, iface=iface)
+
 
 def handle_sniffed_packet(pkt: Packet) -> None:
     if not pkt.haslayer(TCP) or not pkt.haslayer(IP):
+        print(f"No TCP ({pkt.haslayer(TCP)=}) or IP ({pkt.haslayer(IP)=}), sending...")
         send(pkt, verbose=False)
+        return
+    print(f"Received TCP+IP packet from {pkt[IP].src}:{pkt[TCP].sport} to {pkt[IP].dst}:{pkt[TCP].dport}")
 
     # Assume destination is server and sender is (potential) victim
     server: SocketData = SocketData(pkt[IP].dst, pkt.dport)
@@ -94,6 +134,8 @@ def handle_sniffed_packet(pkt: Packet) -> None:
     if not (victim.port in HTTPS_PORTS + HTTP_PORTS or server.port in HTTP_PORTS + HTTPS_PORTS):
         send(pkt, verbose=False)
         return
+    else:
+        print("Packet is HTTP(S) traffic")
 
     if pkt[TCP].sport in [80, 8080]:
         # Swap victim and server if source was an HTTP(S) port
@@ -101,31 +143,40 @@ def handle_sniffed_packet(pkt: Packet) -> None:
 
     if is_https_redirect(pkt):
         if (victim, server) not in handling:
+            print(f"Starting ssl-stripping for ({victim=}, {server=})")
             start_ssl_stripping(victim, server, pkt)
-
-        # Ignore if it is an HTTPS redirect which we are already stripping, we do not want the victim
-        # to learn of the https server's existence
+        else:
+            # Ignore if it is an HTTPS redirect which we are already stripping, we do not want the victim
+            # to learn of the https server's existence
+            print("HTTPS redirect but already performing ssl-stripping")
         return
+    else:
+        print("Not a HTTPS redirect")
 
     if (victim, server) in handling:
         handle_ssl_stripping(victim, server, pkt)
         return
 
     # All other cases are not interesting for our purposes, so send them on their way
-    send(pkt)
-
-
+    print(f"Uninteresting packet: {pkt.summary()}")
+    # print("================ before ================")
+    # pkt.show()
+    transmit_to_real_destination(pkt)
 
 
 def main():
     own_ip = socket.gethostbyname(socket.gethostname())
     print(f"{own_ip=}")
+    print(f"{own_mac=}")
+    print(f"{iface=}")
 
     # Only listen for tcp and ignore packets to/from local machine
-    sniffer = AsyncSniffer(prn=handle_sniffed_packet, filter=f"tcp and not host {own_ip}")
+    sniffer = AsyncSniffer(prn=handle_sniffed_packet, filter=f"tcp and not host {own_ip} and not ether src host {own_mac}")
 
     try:
+        print("Starting sniffer...")
         sniffer.start()
+        print("Sniffer started")
         sniffer.join()
     except KeyboardInterrupt:
         print("Stopping...")

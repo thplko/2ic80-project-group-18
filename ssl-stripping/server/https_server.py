@@ -8,12 +8,12 @@ class HTTPSHandler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(b'Hello, from HTTPS!')
 
-def main(ip = ''):
-    server = create_server(ip)
+def main(ip = '', port = 443):
+    server = create_server(ip, port)
     server.serve_forever()
 
-def create_server(ip):
-    server = HTTPServer((ip, 8443), HTTPSHandler)
+def create_server(ip, port = 443):
+    server = HTTPServer((ip, port), HTTPSHandler)
 
     # Setup SSL
     context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)

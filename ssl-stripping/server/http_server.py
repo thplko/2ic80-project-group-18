@@ -15,12 +15,12 @@ class HTTPHandler(BaseHTTPRequestHandler):
         self.send_header('Location', f'https://{host}:8443')
         self.end_headers()
 
-def main(ip = ''):
-    server = create_server(ip)
+def main(ip = '', port = 80):
+    server = create_server(ip, port)
     server.serve_forever()
 
-def create_server(ip):
-    return HTTPServer((ip, 8080), HTTPHandler)
+def create_server(ip, port = 80):
+    return HTTPServer((ip, port), HTTPHandler)
 
 if __name__ == '__main__':
     main()

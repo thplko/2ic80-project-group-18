@@ -2,13 +2,17 @@ import argparse
 import os
 import threading
 import time
+import socket
 
 import http_server
 import https_server
 
+port_http = 8080
+port_https = 8443
+
 cert_files = ['cert.pem', 'key.pem']
 
-def main(ip_addr: str):
+def main():
     missing = [
         file for file in cert_files if not os.path.exists(file)
     ]
@@ -26,16 +30,16 @@ def main(ip_addr: str):
         """)
         return
 
-    print("Received IP input: ", ip_addr)
-    print("Starting HTTP server...")
+    ip_addr = socket.gethostbyname(socket.gethostname())
+    print(f"Starting HTTP server on {ip_addr}:{port_http}...")
 
-    server_http = http_server.create_server(ip_addr)
+    server_http = http_server.create_server(ip_addr, port_http)
     http_thread = threading.Thread(target=server_http.serve_forever)
     http_thread.start()
     print("HTTP server started!")
 
-    print("Starting HTTPS server...")
-    server_https = https_server.create_server(ip_addr)
+    print(f"Starting HTTPS server on {ip_addr}:{port_https}...")
+    server_https = https_server.create_server(ip_addr, port_https)
     https_thread = threading.Thread(target=server_https.serve_forever)
     https_thread.start()
     print("HTTPS server started!")
@@ -54,7 +58,4 @@ def main(ip_addr: str):
         print("Servers stopped.")
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser()
-    parser.add_argument("ip", help="IP address to bind the server to")
-    args = parser.parse_args()
-    main(args.ip)
+    main()
