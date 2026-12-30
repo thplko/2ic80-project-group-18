@@ -48,12 +48,8 @@ The packet sniffer can be started by running `python main.py` from the `ssl-stri
 
 In some cases on Linux, GRO might cause issues by combining multiple packets into one. This can cause a packet's size to become too large to be sent. GRO can be disabled with `ethtool -K eth0 gro off`.
 
-For testing purposes, it is recommended to manually set the MAC addresses for the victim and server to the attacker on the victim and server devices. 
-On the server, set the ARP table entry of the victim to the attacker's MAC address, e.g. with
-```shell
-ip neigh replace VICTIM_IP lladdr ATTACKER_MAC nud permanent dev eth0
-```
-and similarly set the ARP table entry of the server on the victim:
+For testing purposes, it is recommended to manually set the MAC address of the server on the victim's device to the attacker's MAC. 
+On the victim, set the ARP table entry of the server to the attacker's MAC address, e.g. with
 ```shell
 ip neigh replace SERVER_IP lladdr ATTACKER_MAC nud permanent dev eth0
 ```
