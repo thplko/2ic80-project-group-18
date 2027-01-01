@@ -1,11 +1,10 @@
 from dnslib import DNSRecord, QTYPE, RR, A, DNSHeader
 import socket
-import time
 import socketserver
 
 # Get the local IP address
 hostname = socket.gethostname()
-local_ip = socket.gethostbyname(hostname)
+local_ip = socket.gethostbyname("localhost")
 
 list = {
     "a.nl": local_ip,
@@ -22,7 +21,6 @@ class DNSHandler(socketserver.BaseRequestHandler):
         domain = domain[:-1] #remove last one because for some reason there is a dor
         reply = DNSRecord(DNSHeader(id=dnsQuery.header.id, qr=1, aa=1, ra=1), q=dnsQuery.q)
 
-        time.sleep(2) #Wait so packet can be sniffed and reply made
         print("Recieved request for " + domain)
         if (domain in list):
             reply.add_answer(RR(domain, QTYPE.A, rdata=A(list[domain])))
